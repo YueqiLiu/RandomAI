@@ -34,6 +34,10 @@
     {
       "source": "/api/catalog",
       "destination": "https://www.topaitools4u.site/api/tools"
+    },
+    {
+      "source": "/galaxycreator/:path*",
+      "destination": "/galaxycreator/index.html"
     }
   ]
 }
