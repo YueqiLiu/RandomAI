@@ -36,7 +36,27 @@
       "destination": "https://www.topaitools4u.site/api/tools"
     },
     {
-      "source": "/galaxycreator/:path*",
+      "source": "/galaxycreator",
+      "destination": "/galaxycreator/index.html"
+    },
+    {
+      "source": "/galaxycreator/creators",
+      "destination": "/galaxycreator/index.html"
+    },
+    {
+      "source": "/galaxycreator/guides",
+      "destination": "/galaxycreator/index.html"
+    },
+    {
+      "source": "/galaxycreator/blog",
+      "destination": "/galaxycreator/index.html"
+    },
+    {
+      "source": "/galaxycreator/terms",
+      "destination": "/galaxycreator/index.html"
+    },
+    {
+      "source": "/galaxycreator/privacy",
       "destination": "/galaxycreator/index.html"
     }
   ]
