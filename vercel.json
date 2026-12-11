@@ -31,6 +31,14 @@
     }
   ],
   "rewrites": [
+        {
+      "source": "/商业化一期demo",
+      "destination": "/商业化一期demo/index.html"
+    },
+    {
+      "source": "/商业化一期demo/",
+      "destination": "/商业化一期demo/index.html"
+    },
     {
       "source": "/api/catalog",
       "destination": "https://www.topaitools4u.site/api/tools"
