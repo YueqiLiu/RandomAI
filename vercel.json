@@ -58,6 +58,10 @@
       "destination": "/galaxycreator/index.html"
     },
     {
+      "source": "/galaxycreator/documentation",
+      "destination": "/galaxycreator/index.html"
+    },
+    {
       "source": "/galaxycreator/blog",
       "destination": "/galaxycreator/index.html"
     },
