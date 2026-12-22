@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Galaxy Creator · 运营后台</title>
+<link rel="stylesheet" href="/gc-manage/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="/gc-manage/vendor/flatpickr.min.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6fa;color:#20263a;font:15px/1.6 Inter,system-ui,sans-serif}header{background:#242238;color:white;padding:16px 5%;display:flex;align-items:center;gap:14px}header strong{font:600 22px Georgia}header small{margin-left:auto}nav,main{max-width:1150px;margin:auto;padding:20px}nav{display:flex;gap:10px}button,input,select,textarea{font:inherit;padding:7px 12px;border:1px solid #bec2cf;border-radius:7px;background:white;color:inherit}button{cursor:pointer}button:hover{background:#efedf9}.active,.primary{background:#50458b;color:white}.active:hover,.primary:hover{background:#413675}section{background:white;padding:22px;border:1px solid #dfe1e9;border-radius:12px;margin:16px 0;overflow:auto}h1{font-size:30px;margin:8px 0 20px}h2{font-size:19px}table{border-collapse:collapse;width:100%;margin-top:14px}td,th{text-align:left;padding:13px 10px;border-bottom:1px solid #e2e4ec;white-space:nowrap}th{background:#f6f7fa;color:#535970;font-size:13px}small,.muted{color:#62697a}header small{color:#e1deed}.pill{border-radius:20px;background:#eeedf8;padding:3px 9px;color:#514878}.toolbar{display:flex;flex-wrap:wrap;gap:10px}.toolbar input{width:min(330px,100%)}dialog{width:min(450px,94vw);border:0;border-radius:14px;padding:24px;box-shadow:0 20px 70px #20203844}dialog::backdrop{background:#19172d66}label{display:grid;gap:5px;margin:14px 0}form footer{display:flex;justify-content:flex-end;gap:8px}#notice{color:#365f47}button:focus-visible{outline:3px solid #8980ba}
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:calc(100vh - 67px)}.shell nav{margin:0;padding:24px 14px;display:flex;flex-direction:column;background:white;border-right:1px solid #dfe1e9}.shell nav button{text-align:left;min-height:44px;border:0}.shell main{margin:0 auto;width:100%;padding:28px clamp(14px,3vw,42px)}@media(max-width:650px){.shell{grid-template-columns:92px minmax(0,1fr)}.shell nav{padding:16px 4px}.shell nav button{padding:8px;font-size:14px}.shell main{padding:14px 8px}section{padding:12px}}
+.toolbar{align-items:end}.toolbar label{font-size:13px;margin:0}.toolbar input[type=date]{width:auto}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.section-head h2{margin:0}.date-filter{max-width:100%}.date-field{position:relative}.toolbar .date-field input{width:250px;max-width:100%;padding-right:38px}.date-field button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:0;border:0;background:transparent;color:#535970;font-size:20px;line-height:1}.date-field button:hover{background:#efedf9}
+[hidden]{display:none!important}.login-panel{max-width:390px;margin:clamp(48px,12vh,130px) auto;padding:28px}.login-panel h1{font-size:25px}.login-panel input,.login-panel button{width:100%}.login-panel [role=alert]{color:#a32d39}.login-panel details{margin-top:20px;color:#565c70;font-size:14px}#logout{color:#242238}
+#records{position:fixed;inset:0 0 0 auto;margin:0;width:min(480px,100vw);height:100%;max-height:100%;max-width:100vw;border-radius:0;overflow:auto}.entry{border-top:1px solid #dfe1e9;padding:16px 0}.entry p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+#recordBody h3{font-size:16px;margin:20px 0 10px}.lead-info{display:grid;grid-template-columns:9em minmax(0,1fr);gap:8px 12px}.lead-info dt{color:#62697a;font-weight:500}.lead-info dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+</style><style>
+.lead-card{overflow:visible;container-type:inline-size}
+.lead-search{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.lead-search input{min-width:0;width:min(380px,58%);height:40px}
+#leadCount{margin-left:auto;color:#62697a;font-size:13px;white-space:nowrap}
+#resetLeads{border:0;color:#50458b;white-space:nowrap}
+#resetLeads:disabled{color:#858999;cursor:default;background:white}
+.lead-toolbar{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:12px 16px;padding-bottom:18px;border-bottom:1px solid #e2e4ec}
+.lead-field{grid-column:span 2;display:grid;gap:5px;min-width:0}
+.lead-field>span{color:#535970;font-size:13px;font-weight:600}
+.lead-field select,.lead-field summary,.lead-toolbar .date-field input{width:100%;height:40px;border:1px solid #bec2cf;border-radius:7px;background:white;padding:6px 10px;font-size:14px}
+.lead-toolbar .date-field input{padding-right:34px;cursor:pointer}
+.lead-field:nth-last-child(-n+2){grid-column:span 5}
+#topicMenu{position:relative}
+#topicMenu summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+#topicMenu summary:after{content:'⌄'}
+#topicMenu[open] summary{border-color:#62559b}
+.topic-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:8;width:210px;padding:6px;background:white;border:1px solid #d8d9e4;border-radius:9px;box-shadow:0 6px 20px #23203822}
+.topic-menu label{display:flex;align-items:center;gap:10px;padding:8px;cursor:pointer;border-radius:5px;font-size:14px}
+.topic-menu label:hover,.topic-menu label:focus-within{background:#f4f2fa}
+.topic-menu input[type=checkbox]{width:16px;height:16px;accent-color:#50458b}
+.lead-card #results{overflow-x:auto}
+.lead-card td:nth-child(5){white-space:normal;min-width:90px}
+.lead-card td:last-child,.lead-card th:last-child{position:sticky;right:0;background:white;box-shadow:-2px 0 3px #2020380d}
+@container(max-width:720px){.lead-field{grid-column:span 1}.lead-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.lead-field:nth-last-child(-n+2){grid-column:span 1}}
+@container(max-width:430px){.lead-search{flex-wrap:wrap}.lead-search input{width:100%}#leadCount{margin:0 auto 0 0}.lead-field:nth-last-child(-n+2){grid-column:span 2}.topic-menu{width:min(208px,80vw)}}
+</style>
+<header><strong>Galaxy Creator</strong><span>运营后台</span><small>本地演示环境</small><span id="operator" hidden></span><button id="logout" hidden>退出登录</button></header>
+<section id="loginPanel" class="login-panel"><h1>运营后台登录</h1><form id="loginForm"><label>运营账号 UID<input name="uid" autocomplete="username" required></label><label>密码<input name="password" type="password" autocomplete="current-password" required></label><p role="alert" id="loginError"></p><button class="primary">登录</button></form><details><summary>本地演示账号</summary><p>员工林悦：OP-201<br>对应管理员陈宁：OP-101<br>管理员周晴：OP-102<br>演示密码：GalaxyDemo26</p></details></section>
+<div class="shell" id="workspace" hidden><nav aria-label="后台模块"><button id="accounts">账号管理</button><button id="leads">Demo 申请</button><button id="approvals">操作审批</button></nav>
+<main><div id="notice" role="status"></div><div id="app"></div></main></div>
+<dialog id="records" aria-labelledby="recordTitle"><div class="section-head"><h2 id="recordTitle"></h2><button id="closeRecords" autofocus>关闭</button></div><p id="recordContact" class="muted"></p><div id="recordBody"></div></dialog>
+<dialog id="modal" aria-labelledby="actionTitle"><form id="actionForm"><h2 id="actionTitle"></h2><div id="fields"></div><footer><button type="button" id="cancel">取消</button><button class="btn btn-primary">确认保存</button></footer></form></dialog>
+<script src="/gc-manage/vendor/flatpickr.min.js"></script>
+<script src="/gc-manage/vendor/flatpickr-zh.js"></script>
+<script src="/gc-manage/app.js"></script></html>
