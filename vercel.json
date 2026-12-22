@@ -30,6 +30,9 @@
       ]
     }
   ],
+  "redirects": [
+    {"source": "/galaxycreator/guides", "destination": "/galaxycreator/academy", "permanent": true}
+  ],
   "rewrites": [
     {"source": "/gc-manage", "destination": "/gc-manage/index.html"},
     {"source": "/gc-manage/", "destination": "/gc-manage/index.html"},
@@ -54,7 +57,7 @@
       "destination": "/galaxycreator/index.html"
     },
     {
-      "source": "/galaxycreator/guides",
+      "source": "/galaxycreator/academy",
       "destination": "/galaxycreator/index.html"
     },
     {
