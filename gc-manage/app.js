@@ -43,10 +43,11 @@ function benefitTable(s){
 function today(){
  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())
 }
-const staff=[
+const staff=db.staff??=[
+ {uid:'admin',name:'后台管理',role:'后台管理员'},
  {uid:'OP-201',name:'林悦',role:'普通员工',manager:'OP-101'},
- {uid:'OP-101',name:'陈宁',role:'管理员'},
- {uid:'OP-102',name:'周晴',role:'管理员'}
+ {uid:'OP-101',name:'陈宁',role:'市场管理员'},
+ {uid:'OP-102',name:'周晴',role:'市场管理员'}
 ]
 db.gifts??=[]
 if(!db.approvalExamplesAdded){
@@ -69,7 +70,7 @@ if(!db.approvalExamplesAdded){
  db.gifts.unshift(...samples)
  db.approvalExamplesAdded=true
 }
-let actor=staff.find(u=>u.uid===sessionStorage.getItem('ops-login-demo'))
+let actor=staff.find(u=>!u.closed&&u.uid===sessionStorage.getItem('ops-login-demo'))
 function staffName(uid){
  const user=staff.find(u=>u.uid===uid)
  return user.name+'（'+user.uid+'）'
@@ -77,7 +78,7 @@ function staffName(uid){
 el('loginForm').onsubmit=e=>{
  e.preventDefault()
  const form=e.currentTarget
- const user=staff.find(u=>u.uid===form.elements.uid.value.trim().toUpperCase())
+ const user=staff.find(u=>!u.closed&&u.uid.toLowerCase()===form.elements.uid.value.trim().toLowerCase())
  if(!user||form.elements.password.value!=='GalaxyDemo26'){
   el('loginError').textContent='账号或密码有误，请重新输入';return
  }
@@ -111,7 +112,7 @@ function applyGift(s,g){
 function approvalList(){
  const items=db.gifts.flatMap((g,i)=>{
  if(g.sender!==actor.uid&&g.manager!==actor.uid)return []
- const canReview=actor.role==='管理员'&&actor.uid===g.manager&&g.status==='待审批'
+ const canReview=actor.role==='市场管理员'&&actor.uid===g.manager&&g.status==='待审批'
  return [[db.spaces.find(s=>s.id===g.space).name,'会员赠送',g.plan+' · '+g.days+' 天',staffName(g.sender),staffName(g.manager),esc(g.reason),g.status,canReview?button('批准','approve',i)+' '+button('驳回','reject',i):'—']]
  }).reverse()
  el('app').innerHTML='<h1>操作审批</h1><section>'+(items.length?table(['商家','申请类型','申请内容','申请人','对应管理员','申请原因','状态','操作'],items):'当前账号暂无审批记录')+'</section>'
@@ -120,7 +121,7 @@ let repFilter=''
 const leadRanges={applied:[],followed:[]}
 const leadPickers=[]
 function repOptions(){
- return staff.map(u=>'<option value="'+u.uid+'">'+esc(u.name)+'</option>').join('')
+ return staff.filter(u=>!u.closed&&u.uid!=='admin').map(u=>'<option value="'+u.uid+'">'+esc(u.name)+'</option>').join('')
 }
 function leadDateField(key,label){
  return '<div class="date-field"><input id="'+key+'" aria-label="'+label+'" placeholder="'+label+'" readonly><button type="button" id="'+key+'Clear" aria-label="清除'+label+'" hidden>×</button></div>'
@@ -132,7 +133,7 @@ function leadTopics(l){
  const values=(Array.isArray(l.focus)?l.focus:[l.focus]).filter(Boolean).map(x=>x==='完整产品演示'?'了解完整流程':x)
  return [...topics.filter(x=>values.includes(x)),...values.filter(x=>!topics.includes(x))]
 }
-function canFollow(l){return actor && (actor.role==='管理员'||actor.uid===l.repUid)}
+function canFollow(l){return actor && (actor.role==='市场管理员'||actor.uid===l.repUid)}
 function filterSelect(id,label,options){
  return '<select id="'+id+'" aria-label="'+label+'"><option value="">全部'+label+'</option>'+options.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select>'
 }
@@ -221,6 +222,55 @@ for(const l of db.leads){
  l.followed??=oldDate?[oldDate[1],oldDate[2].padStart(2,'0'),oldDate[3].padStart(2,'0')].join('-'):''
 }
 let picker
+function staffList(){
+ const members=staff.flatMap((u,i)=>u.uid==='admin'?[]:[[esc(u.uid),esc(u.name),u.role,u.manager?esc(staffName(u.manager)):'-',u.closed?'已注销':'正常',u.closed?'—':button('修改权限','editStaff',i)+' '+button('注销','closeStaff',i)]])
+ el('app').innerHTML='<h1>运营账号管理</h1><section>'+button('添加运营账号','newStaff')+table(['UID','姓名','角色','审批管理员','状态','操作'],members)+'</section>'
+}
+el('staffNav').onclick=()=>navigate('staff')
+function nextOperatorUid(){
+ const largest=staff.reduce((max,user)=>{
+  const match=/^OP-(\d+)$/.exec(user.uid)
+  return match?Math.max(max,Number(match[1])):max
+ },0)
+ return 'OP-'+String(largest+1).padStart(6,'0')
+}
+function manageStaff(action,i){
+ const u=action==='newStaff'?null:staff[i]
+ if(actor?.uid!=='admin'||(u&&(u.closed||u.uid==='admin')))return
+ const closing=action==='closeStaff'
+ const managers=staff.filter(m=>!m.closed&&m.role==='市场管理员'&&m!==u)
+ const managerOptions=managers.map(m=>'<option value="'+m.uid+'">'+esc(m.name)+' · '+m.uid+'</option>').join('')
+ const html=u?'<p>'+esc(staffName(u.uid))+'</p>':'<p>运营账号 UID 将在创建时自动生成。</p><label>姓名<input name="name" maxlength="30" required></label>'
+ const roles='<label>角色<select name="role"><option>普通员工</option><option>市场管理员</option></select></label><label id="managerField">审批管理员<select name="manager">'+managerOptions+'</select></label>'
+ const handoff=u&&u.role==='市场管理员'&&(staff.some(m=>!m.closed&&m.manager===u.uid)||db.gifts.some(g=>g.manager===u.uid&&g.status==='待审批'))
+ dialog(closing?'注销运营账号':u?'修改运营账号权限':'添加运营账号',html+(closing?'<p>注销后无法登录，历史操作记录将保留。</p>':roles)+(handoff?'<label id="handoffField">移交下属员工及待审批申请至<select name="handoff">'+managerOptions+'</select></label>':'')+'<p id="staffError" role="alert"></p>'+reason,v=>{
+  const fail=msg=>{el('staffError').textContent=msg;return false}
+  const uid=u?.uid||nextOperatorUid()
+  if(!u&&staff.some(m=>m.uid.toUpperCase()===uid))return fail('该 UID 已使用')
+  if(!u&&(!v.name.trim()||/[<>&"']/.test(v.name)))return fail('请输入有效姓名')
+  if(!closing&&v.role==='普通员工'&&!managers.some(m=>m.uid===v.manager))return fail('请选择有效的审批管理员')
+  if(handoff&&(closing||v.role!=='市场管理员')){
+   if(!managers.some(m=>m.uid===v.handoff))return fail('请先添加可接任的市场管理员')
+   staff.filter(m=>!m.closed&&m.manager===uid).forEach(m=>m.manager=v.handoff)
+   db.gifts.filter(g=>g.manager===uid&&g.status==='待审批').forEach(g=>g.manager=v.handoff)
+  }
+  if(closing){u.closed=true;db.leads.filter(l=>l.repUid===uid).forEach(l=>{l.repUid='';l.rep=''})}
+  else{
+   const member=u||{uid,name:v.name.trim()}
+   member.role=v.role;member.manager=v.role==='普通员工'?v.manager:''
+   if(!u)staff.push(member)
+   if(member.manager)db.gifts.filter(g=>g.sender===uid&&g.status==='待审批').forEach(g=>g.manager=member.manager)
+  }
+ })
+ const form=el('actionForm').elements
+ if(!closing){
+  form.role.value=u?.role||'普通员工'
+  if(u?.manager)form.manager.value=u.manager
+  form.role.onchange=()=>{el('managerField').hidden=form.role.value!=='普通员工';if(handoff)el('handoffField').hidden=form.role.value==='市场管理员'}
+  form.role.onchange()
+ }
+}
+window.addEventListener('storage',e=>{if(e.key===key)location.reload()})
 function render(){
  leadPickers.splice(0).forEach(calendar=>calendar.destroy())
  el('loginPanel').hidden=!!actor
@@ -233,6 +283,10 @@ function render(){
  picker?.destroy();picker=null
  el('accounts').className=page==='accounts'?'active':'';el('leads').className=page==='leads'?'active':''
  el('approvals').className=page==='approvals'?'active':''
+ const admin=actor.uid==='admin'
+ for(const id of ['accounts','leads','approvals'])el(id).hidden=admin
+ el('staffNav').hidden=!admin
+ if(admin){el('staffNav').className='active';staffList();return}
  if(page==='approvals'){approvalList();return}
  if(space){detail();return}
  el('app').innerHTML='<h1>'+(page==='accounts'?'账号管理':'Demo 申请')+'</h1><section><div class="toolbar"><input id="search" aria-label="搜索" placeholder="'+(page==='accounts'?'搜索商家、邮箱、手机号或空间 ID':'搜索品牌、联系人、联系方式或空间 ID')+'">'+(page==='accounts'?'<select class="form-select w-auto" id="tier" aria-label="套餐"><option value="">全部套餐</option>'+['Free','Starter','Growth','Scale','Enterprise'].map(x=>'<option>'+x+'</option>').join('')+'</select><div class="date-filter"><div class="date-field"><input id="registeredRange" aria-label="选择注册日期区间" placeholder="选择注册日期区间" readonly><button id="clearRange" type="button" aria-label="清除日期" title="清除日期" hidden>×</button></div></div>':leadFilters())+'</div><div id="results"></div></section>'
@@ -355,7 +409,7 @@ function openLead(n){
   if(v.status==='已关闭'&&l.status!==v.status&&!note){alert('请在本次跟进备注中填写关闭原因');return false}
   if(id!==(l.workspace||'')){changes.push('关联空间：'+(l.workspace||'未关联')+' → '+(id||'未关联'));l.workspace=id||null}
   if(v.status!==l.status)changes.push('状态：'+l.status+' → '+v.status)
-  if(actor.role==='管理员'&&v.rep!==currentOwner){
+  if(actor.role==='市场管理员'&&v.rep!==currentOwner){
    const name=staff.find(u=>u.uid===v.rep)?.name||''
    changes.push('负责人：'+(l.rep||'未分配')+' → '+(name||'未分配'))
    l.repUid=v.rep;l.rep=name
@@ -368,12 +422,16 @@ function openLead(n){
   l.history.unshift({time,actor:staffName(actor.uid),note,changes})
  })
  el('actionForm').elements.rep.value=currentOwner
- el('actionForm').elements.rep.disabled=actor.role!=='管理员'
+ el('actionForm').elements.rep.disabled=actor.role!=='市场管理员'
  if(el('candidate'))el('candidate').onchange=e=>{if(e.target.value)el('actionForm').elements.workspace.value=e.target.value}
 }
 el('app').onclick=e=>{
  const b=e.target.closest('button[data-act]');if(!b)return
  const n=Number(b.dataset.n),s=space
+ if(actor?.uid==='admin'){
+  if(['newStaff','editStaff','closeStaff'].includes(b.dataset.act))manageStaff(b.dataset.act,n)
+  return
+ }
  switch(b.dataset.act){
  case 'gift':{
  const plan=s.plan==='Free'?'Starter':s.plan
@@ -389,7 +447,7 @@ el('app').onclick=e=>{
  case 'approve':
  case 'reject':{
  const g=db.gifts[n],approve=b.dataset.act==='approve'
- if(!g||actor.role!=='管理员'||g.manager!==actor.uid||g.status!=='待审批')break
+ if(!g||actor.role!=='市场管理员'||g.manager!==actor.uid||g.status!=='待审批')break
  const target=db.spaces.find(w=>w.id===g.space)
  dialog(approve?'批准赠送':'驳回申请','<p>'+target.name+' · '+g.plan+' '+g.days+' 天</p><p>申请人：'+staffName(g.sender)+'</p><p>申请原因：'+esc(g.reason)+'</p>'+reason,v=>{
  if(g.status!=='待审批'||g.manager!==actor.uid)return false
