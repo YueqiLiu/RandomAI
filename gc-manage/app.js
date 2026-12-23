@@ -75,14 +75,23 @@ function staffName(uid){
  const user=staff.find(u=>u.uid===uid)
  return user.name+'（'+user.uid+'）'
 }
-el('loginForm').onsubmit=e=>{
+if(actor && (actor.passwordVersion||0)!==Number(sessionStorage.getItem('ops-password-version')))actor=null
+async function passwordProof(password,salt){
+ const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits'])
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new Uint8Array(salt),iterations:600000},material,256)
+ return Array.from(new Uint8Array(bits)).join('.')
+}
+el('loginForm').onsubmit=async e=>{
  e.preventDefault()
  const form=e.currentTarget
  const user=staff.find(u=>!u.closed&&u.uid.toLowerCase()===form.elements.uid.value.trim().toLowerCase())
- if(!user||form.elements.password.value!=='GalaxyDemo26'){
+ const password=form.elements.password.value
+ const valid=user && (user.credential?await passwordProof(password,user.credential.salt)===user.credential.proof:password==='GalaxyDemo26')
+ if(!valid){
   el('loginError').textContent='账号或密码有误，请重新输入';return
  }
  actor=user
+ sessionStorage.setItem('ops-password-version',String(user.passwordVersion||0))
  sessionStorage.setItem('ops-login-demo',user.uid)
  form.reset();el('loginError').textContent=''
  navigate('accounts')
@@ -223,7 +232,7 @@ for(const l of db.leads){
 }
 let picker
 function staffList(){
- const members=staff.flatMap((u,i)=>u.uid==='admin'?[]:[[esc(u.uid),esc(u.name),u.role,u.manager?esc(staffName(u.manager)):'-',u.closed?'已注销':'正常',u.closed?'—':button('修改权限','editStaff',i)+' '+button('注销','closeStaff',i)]])
+ const members=staff.flatMap((u,i)=>u.uid==='admin'?[]:[[esc(u.uid),esc(u.name),u.role,u.manager?esc(staffName(u.manager)):'-',u.closed?'已注销':'正常',u.closed?'—':button('修改权限','editStaff',i)+' '+button('重置密码','resetStaff',i)+' '+button('注销','closeStaff',i)]])
  el('app').innerHTML='<h1>运营账号管理</h1><section>'+button('添加运营账号','newStaff')+table(['UID','姓名','角色','审批管理员','状态','操作'],members)+'</section>'
 }
 el('staffNav').onclick=()=>navigate('staff')
@@ -237,6 +246,22 @@ function nextOperatorUid(){
 function manageStaff(action,i){
  const u=action==='newStaff'?null:staff[i]
  if(actor?.uid!=='admin'||(u&&(u.closed||u.uid==='admin')))return
+ if(action==='resetStaff'){
+  if(!u)return
+  dialog('重置运营账号密码','<p>'+esc(staffName(u.uid))+' · '+u.role+'</p><p>保存后旧密码失效，该账号需要重新登录。</p><label>新密码（至少 8 位）<input type="password" autocomplete="new-password" name="password" minlength="8" required></label><label>确认新密码<input type="password" autocomplete="new-password" name="confirm" required></label><p id="resetError" role="alert"></p>'+reason,async v=>{
+   const fail=message=>{el('resetError').textContent=message;return false}
+   if(v.password!==v.confirm)return fail('两次输入的密码不一致')
+   const unchanged=u.credential?await passwordProof(v.password,u.credential.salt)===u.credential.proof:v.password==='GalaxyDemo26'
+   if(unchanged)return fail('新密码与当前密码相同')
+   const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)))
+   const proof=await passwordProof(v.password,salt)
+   if(localStorage.getItem(key)!==savedVersion)return fail('数据已更新，请刷新后重试')
+   u.credential={salt,proof};u.passwordVersion=(u.passwordVersion||0)+1
+   db.staffLogs??=[]
+   db.staffLogs.unshift({time:new Date().toISOString(),operator:actor.uid,name:actor.name,target:u.uid,action:'重置密码',reason:v.reason.trim()})
+  })
+  return
+ }
  const closing=action==='closeStaff'
  const managers=staff.filter(m=>!m.closed&&m.role==='市场管理员'&&m!==u)
  const managerOptions=managers.map(m=>'<option value="'+m.uid+'">'+esc(m.name)+' · '+m.uid+'</option>').join('')
@@ -355,11 +380,11 @@ el('accounts').onclick=()=>navigate('accounts');el('leads').onclick=()=>navigate
 const reason='<label>操作原因<textarea name="reason" required maxlength="200"></textarea></label>'
 function dialog(title,html,save){el('actionTitle').textContent=title;el('fields').innerHTML=html;commit=save;el('modal').showModal()}
 el('cancel').onclick=()=>el('modal').close()
-el('actionForm').onsubmit=e=>{
+el('actionForm').onsubmit=async e=>{
  e.preventDefault();const v=Object.fromEntries(new FormData(e.target))
  if('reason' in v&&!v.reason.trim()){e.target.elements.reason.focus();return}
  if(localStorage.getItem(key)!==savedVersion){el('modal').close();el('notice').textContent='数据已更新，请刷新后重新操作';return}
- if(commit(v)===false)return;savedVersion=JSON.stringify(db);localStorage.setItem(key,savedVersion);el('modal').close();render();el('notice').textContent='已保存到本地演示数据'
+ if(await commit(v)===false)return;savedVersion=JSON.stringify(db);localStorage.setItem(key,savedVersion);el('modal').close();render();el('notice').textContent='已保存到本地演示数据'
 }
 function log(message,why,target=space){
  target.logs.unshift({time:new Date().toLocaleString('zh-CN'),uid:actor.uid,name:actor.name,message,reason:why.trim()})
@@ -429,7 +454,7 @@ el('app').onclick=e=>{
  const b=e.target.closest('button[data-act]');if(!b)return
  const n=Number(b.dataset.n),s=space
  if(actor?.uid==='admin'){
-  if(['newStaff','editStaff','closeStaff'].includes(b.dataset.act))manageStaff(b.dataset.act,n)
+  if(['newStaff','editStaff','resetStaff','closeStaff'].includes(b.dataset.act))manageStaff(b.dataset.act,n)
   return
  }
  switch(b.dataset.act){
