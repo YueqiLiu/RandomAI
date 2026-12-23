@@ -345,14 +345,15 @@ function rows(){
  const digits=query.replace(/\D/g,'')
  const phoneMatch=login=>digits && /^[+\d\s()-]+$/.test(query) && !login.includes('@') && login.replace(/\D/g,'').includes(digits)
  if(startDate&&endDate&&startDate>endDate){el('results').textContent='结束日期须晚于或等于起始日期';return}
- cols=['商家 / 工作空间','登录账号','角色','注册日期','套餐','套餐到期日期','成员数','']
+ cols=['商家 / 工作空间','主账号','套餐','套餐到期日期','成员数','']
  data=db.spaces.flatMap((s,i)=>{
  if(tier&&s.plan!==tier)return []
- return s.members.flatMap(([login,on,date],j)=>{
- if((startDate&&date<startDate)||(endDate&&date>endDate))return []
- if(!matches(s.name)&&!matches(s.id)&&!matches(login)&&!phoneMatch(login))return []
- return [['<b>'+s.name+'</b><br><small>'+s.id+'</small>',esc(login),j===s.owner?'主账号':'子账号',date,s.plan,s.plan==='Free'?'-':esc(s.planExpiresOn||'-'),s.members.length,button('查看详情','open',i)]]
- })
+ const [login,,date]=s.members[s.owner]
+ const searchText=[s.name,s.id,...s.members.map(m=>m[0])].join(' ')
+ const dateMatches=s.members.some(member=>(!startDate||member[2]>=startDate)&&(!endDate||member[2]<=endDate))
+ if(!dateMatches)return []
+ if(!matches(searchText)&&!phoneMatch(login)&&!s.members.some(member=>phoneMatch(member[0])))return []
+ return [['<b>'+esc(s.name)+'</b><br><small>'+esc(s.id)+'</small>',esc(login),s.plan,s.plan==='Free'?'-':esc(s.planExpiresOn||'-'),s.members.filter(m=>m[1]).length,button('查看详情','open',i)]]
  })
  }else{
  cols=['品牌 / 公司','国家/地区','联系人','申请日期','演示重点','状态','负责人','最新跟进日期','']
