@@ -81,12 +81,35 @@ async function passwordProof(password,salt){
  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new Uint8Array(salt),iterations:600000},material,256)
  return Array.from(new Uint8Array(bits)).join('.')
 }
+async function passwordMatches(user,password){
+ return user.credential?await passwordProof(password,user.credential.salt)===user.credential.proof:password==='GalaxyDemo26'
+}
+el('operator').onclick=()=>navigate('profile')
+function profile(){
+ el('app').innerHTML='<h1>个人中心</h1><section><h2>账号信息</h2><dl><dt>姓名</dt><dd>'+esc(actor.name)+'</dd><dt>UID</dt><dd>'+esc(actor.uid)+'</dd><dt>角色</dt><dd>'+esc(actor.role)+'</dd></dl>'+button('修改密码','changePassword')+'</section>'
+}
+function changePassword(){
+ const user=actor
+ dialog('修改我的密码','<label>当前密码<input type="password" autocomplete="current-password" name="current" required></label><label>新密码（至少 8 位）<input type="password" autocomplete="new-password" name="password" minlength="8" required></label><label>确认新密码<input type="password" autocomplete="new-password" name="confirm" required></label><p id="passwordError" role="alert"></p>',async v=>{
+  const fail=message=>{el('passwordError').textContent=message;return false}
+  if(v.password.length<8||v.password!==v.confirm)return fail('新密码至少 8 位，两次输入须一致')
+  if(!await passwordMatches(user,v.current))return fail('当前密码不正确')
+  if(v.current===v.password)return fail('新密码须与当前密码不同')
+  const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)))
+  const proof=await passwordProof(v.password,salt)
+  if(localStorage.getItem(key)!==savedVersion)return fail('账号数据已更新，请刷新后重试')
+  user.credential={salt,proof};user.passwordVersion=(user.passwordVersion||0)+1
+  sessionStorage.setItem('ops-password-version',String(user.passwordVersion))
+  db.staffLogs??=[]
+  db.staffLogs.unshift({time:new Date().toISOString(),operator:user.uid,name:user.name,target:user.uid,action:'修改本人密码'})
+ },'保存新密码')
+}
 el('loginForm').onsubmit=async e=>{
  e.preventDefault()
  const form=e.currentTarget
  const user=staff.find(u=>!u.closed&&u.uid.toLowerCase()===form.elements.uid.value.trim().toLowerCase())
  const password=form.elements.password.value
- const valid=user && (user.credential?await passwordProof(password,user.credential.salt)===user.credential.proof:password==='GalaxyDemo26')
+ const valid=user && await passwordMatches(user,password)
  if(!valid){
   el('loginError').textContent='账号或密码有误，请重新输入';return
  }
@@ -297,7 +320,7 @@ function render(){
  el('logout').hidden=!actor
  el('operator').hidden=!actor
  if(!actor){picker?.destroy();picker=null;el('app').innerHTML='';el('operator').textContent='';return}
- el('operator').textContent=actor.role+' · '+staffName(actor.uid)
+ el('operator').textContent='个人中心 · '+actor.role+' · '+staffName(actor.uid)
 
  picker?.destroy();picker=null
  el('accounts').className=page==='accounts'?'active':'';el('leads').className=page==='leads'?'active':''
@@ -305,6 +328,7 @@ function render(){
  const admin=actor.uid==='admin'
  for(const id of ['accounts','leads','approvals'])el(id).hidden=admin
  el('staffNav').hidden=!admin
+ if(page==='profile'){el('staffNav').className='';profile();return}
  if(admin){el('staffNav').className='active';staffList();return}
  if(page==='approvals'){approvalList();return}
  if(space){detail();return}
@@ -448,6 +472,7 @@ function openLead(n){
 el('app').onclick=e=>{
  const b=e.target.closest('button[data-act]');if(!b)return
  const n=Number(b.dataset.n),s=space
+ if(actor&&page==='profile'&&b.dataset.act==='changePassword'){changePassword();return}
  if(actor?.uid==='admin'){
   if(['newStaff','editStaff','resetStaff','closeStaff'].includes(b.dataset.act))manageStaff(b.dataset.act,n)
   return

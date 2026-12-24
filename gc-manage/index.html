@@ -37,7 +37,7 @@
 @container(max-width:720px){.lead-field{grid-column:span 1}.lead-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.lead-field:nth-last-child(-n+2){grid-column:span 1}}
 @container(max-width:430px){.lead-search{flex-wrap:wrap}.lead-search input{width:100%}#leadCount{margin:0 auto 0 0}.lead-field:nth-last-child(-n+2){grid-column:span 2}.topic-menu{width:min(208px,80vw)}}
 </style>
-<header><strong>Galaxy Creator</strong><span>运营后台</span><small>本地演示环境</small><span id="operator" hidden></span><button id="logout" hidden>退出登录</button></header>
+<header><strong>Galaxy Creator</strong><span>运营后台</span><small>本地演示环境</small><button id="operator" style="color:#242238" hidden></button><button id="logout" hidden>退出登录</button></header>
 <section id="loginPanel" class="login-panel"><h1>运营后台登录</h1><form id="loginForm"><label>运营账号 UID<input name="uid" autocomplete="username" required></label><label>密码<input name="password" type="password" autocomplete="current-password" required></label><p role="alert" id="loginError"></p><button class="primary">登录</button></form><details><summary>本地演示账号</summary><p>后台管理：admin<br>员工林悦：OP-201<br>对应管理员陈宁：OP-101<br>管理员周晴：OP-102<br>演示密码：GalaxyDemo26</p></details></section>
 <div class="shell" id="workspace" hidden><nav aria-label="后台模块"><button id="accounts">账号管理</button><button id="leads">Demo 申请</button><button id="approvals">操作审批</button><button id="staffNav" hidden>运营账号管理</button></nav>
 <main><div id="notice" role="status"></div><div id="app"></div></main></div>
