@@ -232,7 +232,7 @@ for(const l of db.leads){
 }
 let picker
 function staffList(){
- const members=staff.flatMap((u,i)=>u.uid==='admin'?[]:[[esc(u.uid),esc(u.name),u.role,u.manager?esc(staffName(u.manager)):'-',u.closed?'已注销':'正常',u.closed?'—':button('修改权限','editStaff',i)+' '+button('重置密码','resetStaff',i)+' '+button('注销','closeStaff',i)]])
+ const members=staff.flatMap((u,i)=>u.uid==='admin'?[]:[[esc(u.uid),esc(u.name),u.role,u.manager?esc(staffName(u.manager)):'-',u.closed?'已注销':'正常',u.closed?'—':button('修改权限','editStaff',i)+' '+button('注销','closeStaff',i)+' '+button('重置密码','resetStaff',i)]])
  el('app').innerHTML='<h1>运营账号管理</h1><section>'+button('添加运营账号','newStaff')+table(['UID','姓名','角色','审批管理员','状态','操作'],members)+'</section>'
 }
 el('staffNav').onclick=()=>navigate('staff')
@@ -248,18 +248,12 @@ function manageStaff(action,i){
  if(actor?.uid!=='admin'||(u&&(u.closed||u.uid==='admin')))return
  if(action==='resetStaff'){
   if(!u)return
-  dialog('重置运营账号密码','<p>'+esc(staffName(u.uid))+' · '+u.role+'</p><p>保存后旧密码失效，该账号需要重新登录。</p><label>新密码（至少 8 位）<input type="password" autocomplete="new-password" name="password" minlength="8" required></label><label>确认新密码<input type="password" autocomplete="new-password" name="confirm" required></label><p id="resetError" role="alert"></p>'+reason,async v=>{
-   const fail=message=>{el('resetError').textContent=message;return false}
-   if(v.password!==v.confirm)return fail('两次输入的密码不一致')
-   const unchanged=u.credential?await passwordProof(v.password,u.credential.salt)===u.credential.proof:v.password==='GalaxyDemo26'
-   if(unchanged)return fail('新密码与当前密码相同')
-   const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)))
-   const proof=await passwordProof(v.password,salt)
-   if(localStorage.getItem(key)!==savedVersion)return fail('数据已更新，请刷新后重试')
-   u.credential={salt,proof};u.passwordVersion=(u.passwordVersion||0)+1
+  dialog('重置密码','<p>确定将 '+esc(staffName(u.uid))+' 的密码重置为默认密码吗？</p><p>重置后，该账号需要重新登录。</p>',()=>{
+   delete u.credential
+   u.passwordVersion=(u.passwordVersion||0)+1
    db.staffLogs??=[]
-   db.staffLogs.unshift({time:new Date().toISOString(),operator:actor.uid,name:actor.name,target:u.uid,action:'重置密码',reason:v.reason.trim()})
-  })
+   db.staffLogs.unshift({time:new Date().toISOString(),operator:actor.uid,name:actor.name,target:u.uid,action:'重置密码',reason:'恢复默认密码'})
+  },'确认重置')
   return
  }
  const closing=action==='closeStaff'
@@ -379,7 +373,7 @@ function detail(){
 function navigate(p){siteFilter='';countryFilter='';statusFilter='';topicFilter=[];repFilter='';leadRanges.applied=[];leadRanges.followed=[];page=p;space=null;query='';tier='';el('notice').textContent='';render()}
 el('accounts').onclick=()=>navigate('accounts');el('leads').onclick=()=>navigate('leads')
 const reason='<label>操作原因<textarea name="reason" required maxlength="200"></textarea></label>'
-function dialog(title,html,save){el('actionTitle').textContent=title;el('fields').innerHTML=html;commit=save;el('modal').showModal()}
+function dialog(title,html,save,confirmLabel='确认保存'){el('actionConfirm').textContent=confirmLabel;el('actionTitle').textContent=title;el('fields').innerHTML=html;commit=save;el('modal').showModal()}
 el('cancel').onclick=()=>el('modal').close()
 el('actionForm').onsubmit=async e=>{
  e.preventDefault();const v=Object.fromEntries(new FormData(e.target))
